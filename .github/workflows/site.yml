@@ -1,5 +1,5 @@
-# Portfolio - Build & Deploy
-name: Build & Deploy Portfolio
+# Portfolio - Build checks (Netlify deploys from its own Git link)
+name: Build Portfolio
 
 on:
   push:
@@ -16,11 +16,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
 
     steps:
       # -------------------------------------------------
@@ -78,48 +77,7 @@ jobs:
           retention-days: 7
 
       # -------------------------------------------------
-      # 7. Deploy to Netlify (production on main)
-      # -------------------------------------------------
-      - name: Deploy to Netlify
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        uses: nwtgck/actions-netlify@v3
-        with:
-          publish-dir: ./dist
-          production-branch: main
-          production-deploy: true
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          deploy-message: "Deploy from GitHub Actions - ${{ github.sha }}"
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-
-      # -------------------------------------------------
-      # 8. Deploy Preview for PRs
-      # -------------------------------------------------
-      - name: Deploy Preview to Netlify
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: nwtgck/actions-netlify@v3
-        with:
-          publish-dir: ./dist
-          production-deploy: false
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          deploy-message: "Preview deploy for PR #${{ github.event.pull_request.number }}"
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-
-      # -------------------------------------------------
-      # 9. Post-deploy verification
-      # -------------------------------------------------
-      - name: Post-deploy verification
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        run: |
-          echo "Build and deploy completed successfully!"
-          echo "Commit: ${{ github.sha }}"
-          echo "Artifact: site-build-${{ github.sha }}"
-
-      # -------------------------------------------------
-      # 10. Notify on Slack (optional)
+      # 7. Notify on Slack (optional)
       # -------------------------------------------------
       - name: Notify Slack
         if: github.ref == 'refs/heads/main' && github.event_name == 'push' && always()
@@ -128,13 +86,13 @@ jobs:
         with:
           payload: |
             {
-              "text": "${{ job.status == 'success' && '✅' || '❌' }} Portfolio deploy ${{ job.status }} - <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Run>",
+              "text": "${{ job.status == 'success' && '✅' || '❌' }} Portfolio build ${{ job.status }} - <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Run>",
               "blocks": [
                 {
                   "type": "section",
                   "text": {
                     "type": "mrkdwn",
-                    "text": "${{ job.status == 'success' && '✅' || '❌' }} *Portfolio deploy ${{ job.status }}*\n\nCommit: `${{ github.sha }}`\nBranch: `${{ github.ref_name }}`"
+                    "text": "${{ job.status == 'success' && '✅' || '❌' }} *Portfolio build ${{ job.status }}*\n\nCommit: `${{ github.sha }}`\nBranch: `${{ github.ref_name }}`"
                   }
                 }
               ]
